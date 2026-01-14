@@ -1,0 +1,192 @@
+local Players = game:GetService("Players")
+local UserInputService = game:GetService("UserInputService")
+local TweenService = game:GetService("TweenService")
+
+local player = Players.LocalPlayer
+local playerGui = player:WaitForChild("PlayerGui")
+
+local function clamp(val, a, b)
+	return math.max(a, math.min(b, val))
+end
+
+local screenGui = Instance.new("ScreenGui")
+screenGui.Name = "DeltaMobileFOVMenu"
+screenGui.ResetOnSpawn = false
+screenGui.Parent = playerGui
+
+local main = Instance.new("Frame")
+main.Name = "MainFrame"
+main.Size = UDim2.new(0, 300, 0, 140)
+main.Position = UDim2.new(0.5, -150, 0.35, -70)
+main.AnchorPoint = Vector2.new(0.5, 0.5)
+main.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
+main.BorderSizePixel = 0
+main.Parent = screenGui
+main.ClipsDescendants = true
+main.BorderMode = Enum.BorderMode.Inset
+
+local title = Instance.new("Frame")
+title.Name = "TitleBar"
+title.Size = UDim2.new(1, 0, 0, 32)
+title.Position = UDim2.new(0, 0, 0, 0)
+title.BackgroundColor3 = Color3.fromRGB(20, 20, 20)
+title.BorderSizePixel = 0
+title.Parent = main
+
+local titleLabel = Instance.new("TextLabel")
+titleLabel.Size = UDim2.new(1, -80, 1, 0)
+titleLabel.Position = UDim2.new(0, 10, 0, 0)
+titleLabel.BackgroundTransparency = 1
+titleLabel.Text = "FOV Menu"
+titleLabel.TextColor3 = Color3.fromRGB(240,240,240)
+titleLabel.Font = Enum.Font.SourceSansBold
+titleLabel.TextSize = 18
+titleLabel.TextXAlignment = Enum.TextXAlignment.Left
+titleLabel.Parent = title
+
+local closeBtn = Instance.new("TextButton")
+closeBtn.Name = "Close"
+closeBtn.Size = UDim2.new(0, 32, 0, 24)
+closeBtn.Position = UDim2.new(1, -38, 0.5, -12)
+closeBtn.BackgroundColor3 = Color3.fromRGB(180, 60, 60)
+closeBtn.Text = "X"
+closeBtn.TextColor3 = Color3.fromRGB(255,255,255)
+closeBtn.Font = Enum.Font.SourceSansBold
+closeBtn.TextSize = 18
+closeBtn.Parent = title
+
+local minBtn = Instance.new("TextButton")
+minBtn.Name = "Minimize"
+minBtn.Size = UDim2.new(0, 32, 0, 24)
+minBtn.Position = UDim2.new(1, -76, 0.5, -12)
+minBtn.BackgroundColor3 = Color3.fromRGB(120, 120, 120)
+minBtn.Text = "_"
+minBtn.TextColor3 = Color3.fromRGB(255,255,255)
+minBtn.Font = Enum.Font.SourceSansBold
+minBtn.TextSize = 20
+minBtn.Parent = title
+
+local content = Instance.new("Frame")
+content.Name = "Content"
+content.Size = UDim2.new(1, 0, 1, -32)
+content.Position = UDim2.new(0, 0, 0, 32)
+content.BackgroundTransparency = 1
+content.Parent = main
+
+local fovBox = Instance.new("TextBox")
+fovBox.Name = "FOVTextBox"
+fovBox.Size = UDim2.new(0.9, 0, 0, 40)
+fovBox.Position = UDim2.new(0.05, 0, 0, 12)
+fovBox.BackgroundColor3 = Color3.fromRGB(50,50,50)
+fovBox.TextColor3 = Color3.fromRGB(240,240,240)
+fovBox.PlaceholderText = "Change fov"
+fovBox.Font = Enum.Font.SourceSans
+fovBox.TextSize = 20
+fovBox.ClearTextOnFocus = false
+fovBox.Parent = content
+fovBox.Text = ""
+
+local applyBtn = Instance.new("TextButton")
+applyBtn.Name = "Apply"
+applyBtn.Size = UDim2.new(0.4, 0, 0, 36)
+applyBtn.Position = UDim2.new(0.05, 0, 0, 64)
+applyBtn.BackgroundColor3 = Color3.fromRGB(80,160,80)
+applyBtn.Text = "Apply"
+applyBtn.TextColor3 = Color3.fromRGB(255,255,255)
+applyBtn.Font = Enum.Font.SourceSansBold
+applyBtn.TextSize = 20
+applyBtn.Parent = content
+
+local info = Instance.new("TextLabel")
+info.Name = "Info"
+info.Size = UDim2.new(0.5, 0, 0, 36)
+info.Position = UDim2.new(0.5, 0, 0, 64)
+info.BackgroundTransparency = 1
+info.TextColor3 = Color3.fromRGB(200,200,200)
+info.Font = Enum.Font.SourceSans
+info.TextSize = 14
+info.Text = "Use valores entre 1 e 120"
+info.TextWrapped = true
+info.Parent = content
+
+local smallPlus = Instance.new("TextButton")
+smallPlus.Name = "SmallPlus"
+smallPlus.Size = UDim2.new(0, 40, 0, 40)
+smallPlus.Position = main.Position
+smallPlus.AnchorPoint = main.AnchorPoint
+smallPlus.BackgroundColor3 = Color3.fromRGB(0,0,0)
+smallPlus.Text = "+"
+smallPlus.TextColor3 = Color3.fromRGB(255,255,255)
+smallPlus.Font = Enum.Font.SourceSansBold
+smallPlus.TextSize = 28
+smallPlus.Visible = false
+smallPlus.Parent = screenGui
+smallPlus.ZIndex = 1000
+
+local function makeDraggable(guiObject, dragHandle)
+	dragHandle = dragHandle or guiObject
+	local dragging = false
+	local dragInput, dragStart, startPos
+	local function update(input)
+		local delta = input.Position - dragStart
+		guiObject.Position = UDim2.new(
+			startPos.X.Scale,
+			startPos.X.Offset + delta.X,
+			startPos.Y.Scale,
+			startPos.Y.Offset + delta.Y
+		)
+	end
+	dragHandle.InputBegan:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+			dragging = true
+			dragStart = input.Position
+			startPos = guiObject.Position
+			input.Changed:Connect(function()
+				if input.UserInputState == Enum.UserInputState.End then
+					dragging = false
+				end
+			end)
+		end
+	end)
+	dragHandle.InputChanged:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch then
+			dragInput = input
+		end
+	end)
+	UserInputService.InputChanged:Connect(function(input)
+		if input == dragInput and dragging then
+			update(input)
+		end
+	end)
+end
+
+makeDraggable(main, title)
+makeDraggable(smallPlus, smallPlus)
+
+applyBtn.Activated:Connect(function()
+	local text = fovBox.Text
+	local n = tonumber(text)
+	if not n or n ~= n then
+		return
+	end
+	n = clamp(math.floor(n), 1, 120)
+	local cam = workspace.CurrentCamera
+	if cam then
+		cam.FieldOfView = n
+	end
+end)
+
+minBtn.Activated:Connect(function()
+	main.Visible = false
+	smallPlus.Visible = true
+	smallPlus.Position = main.Position
+end)
+
+smallPlus.Activated:Connect(function()
+	main.Visible = true
+	smallPlus.Visible = false
+end)
+
+closeBtn.Activated:Connect(function()
+	screenGui:Destroy()
+end)
